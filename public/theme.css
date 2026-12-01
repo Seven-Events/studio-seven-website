@@ -152,3 +152,15 @@ a.tile{text-decoration:none;color:inherit}
 .announce a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;white-space:nowrap}
 .announce a:hover{text-decoration-thickness:2px}
 .announce a:focus-visible{outline:2px solid #f6f1df;outline-offset:2px;border-radius:2px}
+
+/* =========== Home hero on phones and tablets: headline, copy and buttons centred.
+   The "Shop flowers" stamp sits centred under the headline instead of hanging off its right edge.
+   Desktop (900px and up) keeps the left-aligned two-column hero. =========== */
+@media (max-width:899px){
+  .hero-text{align-items:center;text-align:center}
+  .hero .headline{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:4px}
+  .hero .shopall{position:static;transform:rotate(-4deg)}
+  .hero p{margin-inline:auto}
+  .hero .btns{justify-content:center;width:100%}
+  .hero .btns .btn{flex:1 1 0;max-width:240px;text-align:center;justify-content:center;padding-inline:12px;white-space:nowrap}
+}
