@@ -14,9 +14,16 @@ test("groups Square items into the website's coffee categories and flowers, in S
   assert.equal(m.flowers.items[0].n, "Market Bunch");
   assert.equal(m.flowers.items[0].img, "/img/sprig.webp");
   assert.equal(m.flowers.items[0].tag, "Bestseller");
-  assert.ok(!JSON.stringify(m).includes("Mug")); // in-store only
+  assert.deepEqual(m.merch.items.map((i) => [i.n, i.kind, i.v[0].p]), [["Mug", "merch", 2000]]); // Square's "Merch" category
+  assert.ok(!JSON.stringify(m.flowers).includes("Mug"));
   assert.ok(!JSON.stringify(m).includes("Croissant")); // Baking isn't a website category
   assert.ok(!JSON.stringify(m).includes("Lavender Honey Latte")); // "House drinks" is no longer a website category
+});
+
+test("no merch categories in shop-settings.json means an empty Merch page, not an error", () => {
+  const m = buildMenu(fx.objects, fx.counts, "L1", { ...settings, merchCategories: undefined });
+  assert.deepEqual(m.merch.items, []);
+  assert.ok(!JSON.stringify(m).includes("Mug")); // in-store only
 });
 
 test("modifier lists become choices, with Square's defaults and required flag", () => {

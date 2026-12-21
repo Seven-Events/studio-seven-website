@@ -12,8 +12,9 @@ try{const r=await fetch("/api/menu");if(!r.ok)throw 0;M=await r.json()}catch(e){
 const C=M.coffee, F=M.flowers;
 const COFFEE=Object.fromEntries(C.categories.map(c=>[c.name,c.items]));
 const FLOWERS=F.items;
+const MERCH=(M.merch&&M.merch.items)||[];
 const allDrinks=()=>C.categories.flatMap(c=>c.items);
-const item=id=>allDrinks().find(x=>x.id===id)||FLOWERS.find(x=>x.id===id);
+const item=id=>allDrinks().find(x=>x.id===id)||FLOWERS.find(x=>x.id===id)||MERCH.find(x=>x.id===id);
 const minP=i=>Math.min(...i.v.map(v=>v.p));
 const fromP=i=>(new Set(i.v.map(v=>v.p)).size>1||i.mods.some(m=>m.o.some(o=>o.d&&!o.def)))?"from "+money(minP(i)):money(minP(i));
 
@@ -24,7 +25,7 @@ function describe(l){
   if(i.v.length>1)o.push(v.n);
   i.mods.forEach(m=>m.o.forEach(x=>{if((l.mods||[]).includes(x.id)){p+=x.d;o.push(m.n.toLowerCase()==="milk"&&!/milk/i.test(x.n)?x.n+" milk":x.n)}}));
   if(i.kind==="coffee"){if(l.note)o.push(`"${l.note}"`)}
-  else{o.push(F.occasions[l.occasion||0]);
+  else if(i.kind==="flowers"){o.push(F.occasions[l.occasion||0]);
     if(l.card)o.push(`card: "${l.card}"`)}
   return {n:i.n,unit:p,opts:o.join(", "),kind:i.kind};
 }
@@ -70,17 +71,18 @@ function drawCal(sel){if(!sel)return;let box=sel.nextElementSibling;
 const save=()=>{store.set("cart3",cart);$("#cartN").textContent=cart.reduce((a,l)=>a+l.q,0)};
 
 /* ---------- ROUTING ---------- */
-const VIEWS=["home","coffee","flowers","holiday"];
+const VIEWS=["home","coffee","flowers","holiday","merch"];
 const TITLE=document.title;
 function route(){
   const raw=(location.hash||"#home").slice(1);
-  const prod=raw.startsWith("p/")?FLOWERS.find(f=>f.id===decodeURIComponent(raw.slice(2))):null;
+  const pid=raw.startsWith("p/")?decodeURIComponent(raw.slice(2)):null;
+  const prod=pid?FLOWERS.find(f=>f.id===pid)||MERCH.find(f=>f.id===pid):null;
   const h=prod?"product":VIEWS.includes(raw)?raw:"home";
   if($("#sheet").classList.contains("on")&&!paying)closeSheet();
   document.title=prod?`${prod.n} · ${TITLE}`:TITLE;
   if(prod)openProduct(prod);
   $$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==h);
-  $$("[data-tab]").forEach(a=>{if(a.dataset.tab===(h==="product"||h==="holiday"?"flowers":h))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  $$("[data-tab]").forEach(a=>{if(a.dataset.tab===(h==="product"?prod.kind:h==="holiday"?"flowers":h))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(raw==="cart-booking")$("#cart-booking").scrollIntoView({behavior:"smooth"});else window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
@@ -108,6 +110,11 @@ if(!HOLIDAY.length)$("#holidayTiles").insertAdjacentHTML("beforebegin",'<p class
 $("#featTiles").innerHTML=FLOWERS.filter(f=>!f.out).slice(0,4).map(tile).join("");
 if(!FLOWERS.length)$("#flowerTiles").insertAdjacentHTML("beforebegin",'<p class="empty">Flowers are coming soon.</p>');
 $("#flowerTiles").innerHTML=FLOWERS.map(tile).join("");
+
+/* merch page: items in the Merch category in Square. The Merch links stay hidden until there's something to sell. */
+$("#merchTiles").innerHTML=MERCH.map(tile).join("");
+if(!MERCH.length)$("#merchTiles").insertAdjacentHTML("beforebegin",'<p class="empty">Studio Seven merch is coming soon.</p>');
+else $$('[data-tab="merch"]').forEach(a=>{a.hidden=false;const li=a.closest("li");if(li)li.hidden=false});
 
 /* ---------- COFFEE ---------- */
 const priceLabel=i=>i.out?"Sold out":fromP(i);
@@ -190,11 +197,24 @@ function openFlower(f){
   $("#addBtn").addEventListener("click",()=>{cart.push(line());save();added(x?"Christmas pre-order added. Choose your day at checkout.":`${f.n} added to your order`)});
 }
 
+/* merch: size and options from Square, then how many. No occasion or card. */
+function openMerch(f){
+  show(pic(f)+head(esc(f.n),esc(f.d),fromP(f).replace(/\.00$/,""))+(f.out?addBtn(f):sizeHtml(f,true)+modsHtml(f)+qtyHtml+addBtn(f)));
+  if(f.out)return;
+  const root=body();let q=1;
+  const line=()=>({id:f.id,...readSel(root,f),q});
+  const upd=()=>{$("#q").textContent=q;$("#addBtn").textContent=`Add to order · ${money(describe(line()).unit*q)}`};
+  wire(root,upd);wireMulti(root,f,upd);root.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{q=Math.max(1,Math.min(20,q+ +b.dataset.q));upd()}));upd();
+  $("#addBtn").addEventListener("click",()=>{cart.push(line());save();added(`${f.n} added to your order`)});
+}
+
 function openProduct(f){
   pageMode=true;
-  openFlower(f);
-  const more=FLOWERS.filter(x=>x.id!==f.id&&!x.out).slice(0,3);
-  $("#pMore").innerHTML=more.length?`<h2>More flowers</h2><div class="tiles">${more.map(tile).join("")}</div>`:"";
+  const m=f.kind==="merch",list=m?MERCH:FLOWERS;
+  $("#pBack").href=m?"#merch":"#flowers";$("#pBack").textContent=m?"← All merch":"← All flowers";
+  (m?openMerch:openFlower)(f);
+  const more=list.filter(x=>x.id!==f.id&&!x.out).slice(0,3);
+  $("#pMore").innerHTML=more.length?`<h2>More ${m?"merch":"flowers"}</h2><div class="tiles">${more.map(tile).join("")}</div>`:"";
 }
 
 /* ---------- SQUARE PAYMENTS ---------- */
@@ -224,8 +244,9 @@ const DL=M.delivery||{perKm:0,maxKm:0};
 function totals(deliver){const s=cart.reduce((a,l)=>a+describe(l).unit*l.q,0),d=deliver&&DQ&&DQ.fee?DQ.fee:0,t=Math.round((s+d)*Number(M.taxPercent)/100);return{s,d,t,a:s+d+t}}
 
 function openCart(){
-  if(!cart.length){openSheet(head("Your order")+`<p class="empty">Nothing in here yet.</p><div class="btns"><a class="btn out" href="#coffee" data-close>Coffee</a><a class="btn out" href="#flowers" data-close>Flowers</a></div>`);return}
-  const hasC=cart.some(l=>item(l.id).kind==="coffee"),hasF=cart.some(l=>item(l.id).kind==="flowers");
+  if(!cart.length){openSheet(head("Your order")+`<p class="empty">Nothing in here yet.</p><div class="btns"><a class="btn out" href="#coffee" data-close>Coffee</a><a class="btn out" href="#flowers" data-close>Flowers</a>${MERCH.length?`<a class="btn out" href="#merch" data-close>Merch</a>`:""}</div>`);return}
+  const hasC=cart.some(l=>item(l.id).kind==="coffee"),hasF=cart.some(l=>item(l.id).kind==="flowers"),hasM=cart.some(l=>item(l.id).kind==="merch");
+  const merchOnly=hasM&&!hasC&&!hasF,today=dayInfo(day(0));
   const hasX=cart.some(l=>isXmas(item(l.id))),xd=xmasOpen();
   const draft=store.get("me",{});
   // Coffee pickup times: only while the shop is open (opening hours from Square, and closed days from /admin.html).
@@ -238,6 +259,8 @@ function openCart(){
     `<div>${cart.map((l,i)=>{const x=describe(l);return `<div class="line"><b>${l.q} × ${esc(x.n)}</b><span class="p">${money(x.unit*l.q)}</span><small>${esc(x.opts)}</small><button class="link rm" type="button" data-rm="${i}">Remove</button></div>`}).join("")}</div>`+
     (hasF&&!hasC?choice("Flowers",[{n:"I'll pick up",d:0},{n:"Deliver them",d:0,s:`${money(DL.perKm)}/km${DL.minFee?`, ${short(DL.minFee)} min`:""}`}])+`<div class="field addr" id="addrF" hidden><label for="cAddr">Delivery address</label><input type="text" id="cAddr" autocomplete="street-address" role="combobox" aria-autocomplete="list" aria-controls="addrList" aria-expanded="false" placeholder="Start typing your street address" value="${esc(draft.addr||"")}"><ul class="sugg" id="addrList" role="listbox" hidden></ul><small id="addrQ" aria-live="polite">${money(DL.perKm)} per km of driving from the shop${DL.minFee?` (${short(DL.minFee)} minimum)`:""}, up to ${DL.maxKm} km.</small></div>`+whenHtml:"")+
     (hasF&&hasC?(hasX?`<p class="fine">Christmas flowers are for a later day, so they need their own order. Please remove the coffee or the Christmas flowers and order them separately.</p>`:`<p class="fine">Flowers in an order with coffee are picked up with it today. To pre-order flowers for another day, or have them delivered, order them on their own.</p>`):"")+
+    (merchOnly?(today.nop?`<p class="fine">Sorry, ${today.closed?"we're":"the shop is"} closed today${today.note?" ("+esc(today.note)+")":""}, so there's no pickup. See you when we're open!</p>`:`<p class="fine">Pick up at the shop, 41 King St E in Omemee. We'll text you when it's ready.</p>`):"")+
+    (hasM&&hasF&&!hasC?`<p class="fine">Your merch comes along with your flowers, picked up or delivered.</p>`:"")+
     (hasC&&dayInfo(day(0)).nop?`<p class="fine">Sorry, ${dayInfo(day(0)).closed?"we're":"the shop is"} closed today${dayInfo(day(0)).note?" ("+esc(dayInfo(day(0)).note)+")":""}, so we can't take coffee orders. See you when we're open!</p>`:"")+
     (hasC&&!dayInfo(day(0)).nop&&!coffeeOk?`<p class="fine">Sorry, we're closed right now, so we can't take coffee orders.${nextOpen()?` We're open again ${esc(nextOpen())}`.replace(/\.?$/,"."):""}</p>`:"")+
     (hasC&&coffeeOk?`<div class="field"><label for="cTime">Coffee ready at</label><select id="cTime">${asapOk?`<option value="asap">As soon as you can (about 10 min)</option>`:""}${slots.map(t=>`<option value="${t.iso}">${t.label}</option>`).join("")}</select>${asapOk?"":`<small>We're not open yet, so pick a time once we are.</small>`}</div>`:"")+
@@ -308,6 +331,7 @@ function openCart(){
     if(deliver()&&!(DQ&&DQ.addr===addr&&DQ.fee!=null)){if(DQ&&DQ.addr===addr&&DQ.error)err(DQ.error);else{err("One moment, we're working out the delivery cost.");quote()}$("#cAddr").focus();return null}
     if(hasX&&hasC){err("Christmas flowers need their own order. Please remove the coffee or the Christmas flowers.");return null}
     if(hasX&&!xd.length){err("Christmas orders are closed. Please remove the Christmas flowers, or call the shop.");return null}
+    if(merchOnly&&today.nop){err("Sorry, the shop is closed today, so there's no pickup. See you when we're open!");return null}
     if(hasC&&dayInfo(day(0)).nop){err("Sorry, the shop is closed today, so we can't take coffee orders.");return null}
     if(hasC&&(!coffeeOk||!$("#cTime").value)){err("Sorry, we're closed right now, so we can't take coffee orders.");return null}
     const date=fDate();
@@ -332,7 +356,7 @@ function openCart(){
       const pre=d.fulfillment.date,when=hasC?$("#cTime").selectedOptions[0].textContent:"";
       cart=[];save();paying=false;destroyPayments();
       openSheet(head("Thanks, "+esc(d.customer.name.split(" ")[0]))+`<div class="done"><span class="kicker">Paid ${money(out.total.amount)}</span>
-        <p>${hasC?`Your drinks will be on the bar under your name${when.startsWith("As soon")?" in about ten minutes":" at "+esc(when)}. `:""}${hasF?(pre?`Your flowers are on hold for ${esc(fmtDay(pre))}${d.fulfillment.flowers==="delivery"?" delivery":""}, and we'll text you the day before. `:d.fulfillment.flowers==="delivery"?"We'll text you when your flowers are on the way. ":"We'll text you when your flowers are ready. "):""}</p>
+        <p>${hasC?`Your drinks will be on the bar under your name${when.startsWith("As soon")?" in about ten minutes":" at "+esc(when)}. `:""}${hasF?(pre?`Your flowers are on hold for ${esc(fmtDay(pre))}${d.fulfillment.flowers==="delivery"?" delivery":""}, and we'll text you the day before. `:d.fulfillment.flowers==="delivery"?"We'll text you when your flowers are on the way. ":"We'll text you when your flowers are ready. "):""}${merchOnly?"We'll text you when your order is ready to pick up. ":""}</p>
         ${out.receiptUrl?`<a class="link" href="${esc(out.receiptUrl)}" target="_blank" rel="noopener">View your receipt</a>`:""}
         <button class="btn" type="button" data-close>Done</button></div>`);
     }catch(e){paying=false;$("#payBtn").disabled=false;$("#payBtn").textContent=`Pay ${money(totals(deliver()).a)}`;err(e.message||"Something went wrong. Please try again.")}
