@@ -202,3 +202,8 @@ test("short deliveries cost the minimum, which can be changed at the admin page"
   assert.equal(normalize({ mn: 1500 }, NOW).mn, 1500);
   restore();
 });
+
+test("merch on its own isn't taken on a closed day", () => {
+  const m = { ...menu, schedule: normalize({ c: [["2027-05-03", "2027-05-03"]] }, NOW) };
+  assert.throws(() => buildSquareOrder({ cart: [{ id: "I_mug", v: "V_mug", q: 1 }], customer: { name: "Sam", phone: "7055550142" }, fulfillment: { flowers: "pickup" }, menu: m, locationId: "L1", now: NOW }), /closed today, so online orders are paused/);
+});

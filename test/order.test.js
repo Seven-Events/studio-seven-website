@@ -38,7 +38,29 @@ test("rejects unknown items, options from other lists, missing required choices 
 });
 
 test("items staff haven't put in a website category don't exist online", () => {
-  assert.throws(() => priceCart([{ id: "I_mug", q: 1 }], menu, NOW), /isn't on the menu/);
+  assert.throws(() => priceCart([{ id: "I_crois", q: 1 }], menu, NOW), /isn't on the menu/);
+});
+
+test("merch on its own is a same-day pickup with no occasion or card", () => {
+  const o = buildSquareOrder({ cart: [{ id: "I_mug", v: "V_mug", occasion: 3, card: "hi", q: 2 }], customer: cust, fulfillment: { flowers: "pickup" }, menu, locationId: "L1", now: NOW });
+  assert.deepEqual(o.line_items, [{ catalog_object_id: "V_mug", quantity: "2", modifiers: undefined }]);
+  assert.equal(o.fulfillments[0].type, "PICKUP");
+  assert.equal(o.fulfillments[0].pickup_details.schedule_type, "ASAP");
+  assert.equal(o.service_charges, undefined);
+});
+
+test("merch goes out with the rest of the order: coffee pickup, a flower pre-order, or a flower delivery", () => {
+  const mug = { id: "I_mug", v: "V_mug", q: 1 };
+  const withCoffee = buildSquareOrder({ cart: [latte, mug], customer: cust, fulfillment: { coffeeTime: "asap" }, menu, locationId: "L1", now: NOW });
+  assert.match(withCoffee.fulfillments[0].pickup_details.note, /shop items/);
+  const pre = buildSquareOrder({ cart: [{ id: "I_market", v: "V_market_0", q: 1 }, mug], customer: cust, fulfillment: { flowers: "pickup", date: inDays(5) }, menu, locationId: "L1", now: NOW });
+  assert.equal(pre.fulfillments[0].pickup_details.pickup_at, `${inDays(5)}T14:00:00.000Z`);
+  assert.equal(pre.line_items[1].note, undefined); // only the flowers carry the PRE-ORDER note
+  const del = buildSquareOrder({ cart: [{ id: "I_market", v: "V_market_0", q: 1 }, mug], customer: cust, fulfillment: { flowers: "delivery", address: "12 King St E, Omemee" }, menu, delivery: { km: 3, fee: 1000 }, locationId: "L1", now: NOW });
+  assert.equal(del.fulfillments[0].type, "DELIVERY");
+  // merch alone can't be delivered: the delivery choice is for flowers
+  const alone = buildSquareOrder({ cart: [mug], customer: cust, fulfillment: { flowers: "delivery", address: "12 King St E, Omemee" }, menu, delivery: { km: 3, fee: 1000 }, locationId: "L1", now: NOW });
+  assert.equal(alone.fulfillments[0].type, "PICKUP");
 });
 
 test("sold-out stock is refused, in-stock is fine", () => {
