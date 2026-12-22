@@ -6,6 +6,8 @@
     "Hot drinks": ["Brewed Coffee", "Hot Coffee", "Americano", "Double Espresso", "Espresso Macchiato", "Cortado", "Flat White", "Cappuccino", "Latte", "Matcha Latte", "Tea Latte", "Hot Tea"]
   },
   "flowerCategories": ["Fresh flowers"],
+  "merchCategories": ["Merch", "Merchandise"],
+  "_merchCategories": "Square categories whose items show on the website's Merch page (mugs, totes, beans and so on). Put an item in one of these categories in Square to sell it online. They're picked up at the shop, or go along with a flower delivery.",
   "taxPercent": "13",
   "delivery": {
     "_how": "Delivery is charged per km of one-way driving distance from the shop, and refused past maxKm. perKm is in cents (125 = $1.25), and minFee is the least a delivery costs, in cents (1000 = $10). The rate and the distance can also be changed at /admin.html, which wins over these. lat/lon are the shop's spot on the map, for working out distances.",

@@ -105,14 +105,15 @@ Everything on the website menu comes from **Square Dashboard > Items** (or **Ite
 | --- | --- |
 | Hot drinks, Cold drinks | Coffee, as sections in that order |
 | Fresh flowers | Flowers |
+| Merch (or Merchandise) | Merch. Picked up at the shop, or sent along with a flower delivery. The Merch link only appears once there's at least one item in it. |
 
-Capital letters don't matter, so "hot drinks" in Square works too, but the spelling does. Items in any other category (for example "Merch" or staff-only items) stay in-store only. To rename, add or reorder the coffee tabs, change the lists in `shop-settings.json`, or ask Claude to.
+Capital letters don't matter, so "hot drinks" in Square works too, but the spelling does. Items in any other category (for example baking or staff-only items) stay in-store only. To rename, add or reorder the coffee tabs, change the lists in `shop-settings.json`, or ask Claude to.
 
 **Items**
 
 - **Name, description and price** are the item's name, description and price in Square.
 - **Sizes** are the item's **variations**, such as "8 oz / 12 oz / 16 oz" or "Standard / Generous". Each one has its own price. An item with one variation has no size choice.
-- **Product pages:** every flower has its own page (tap it on the website), with its own link like `yoursite.ca/#p/...` that you can share. Coffee drinks still open as a quick pop-up.
+- **Product pages:** every flower and merch item has its own page (tap it on the website), with its own link like `yoursite.ca/#p/...` that you can share. Coffee drinks still open as a quick pop-up.
 - **More than one photo:** add several photos to an item in Square and its product page shows them all, in the same order as Square. Customers can swipe through them on a phone or tap the small photos underneath. The first photo is the main one, used on tiles and on the home page, and it is the one your focus spot applies to.
 - **Photos:** add an image to the item in Square. The first image shows on the flower tiles and at the top of the order sheet. Square-shaped or portrait photos look best on the flower tiles. Colour-grade photos before uploading so they match each other; the site shows them as they are.
 - **Photo focus:** open `/focus.html` on the website, tap the part of each flower photo that should always stay in view, and press **Save**. It asks for the staff password the first time on each device. The spot is saved on the item in Square (as "Photo focus") and shows for everyone within about a minute. Saving needs `STAFF_PASSWORD` set in Vercel (see the environment variables table).
