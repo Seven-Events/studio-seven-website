@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
+// These tests cover delivery as it works once it's running, so switch "coming soon" off here (see test/delivery-soon.test.js).
+require("../shop-settings.json").delivery.comingSoon = false;
 const fx = require("./fixtures/square-catalog.json");
 const { buildMenu } = require("../lib/catalog");
 const { buildSquareOrder } = require("../lib/order");
@@ -124,7 +126,7 @@ test("delivery past the furthest distance, or to an address we can't pin down, i
   await assert.rejects(quoteDelivery("1 Nowhere Lane", null, { fetch: fakeMaps({ found: false }).f }), /couldn't find that address/);
   await assert.rejects(quoteDelivery("x", null, { fetch: fakeMaps().f }), /add the delivery address/);
   restore();
-  assert.deepEqual(deliveryRules({ r: 100 }), { perKm: 100, maxKm: 35, minFee: 1000, from: "41 King St E, Omemee, ON K0L 2W0", lat: 44.3003656, lon: -78.5545074 });
+  assert.deepEqual(deliveryRules({ r: 100 }), { perKm: 100, maxKm: 35, minFee: 1000, from: "41 King St E, Omemee, ON K0L 2W0", lat: 44.3003656, lon: -78.5545074, comingSoon: false });
 });
 
 test("with a Google key, Google's Routes API measures the drive", async () => {

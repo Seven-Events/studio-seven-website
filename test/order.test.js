@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
+// These tests cover delivery as it works once it's running, so switch "coming soon" off here (see test/delivery-soon.test.js).
+require("../shop-settings.json").delivery.comingSoon = false;
 const fx = require("./fixtures/square-catalog.json");
 const { buildMenu, settings } = require("../lib/catalog");
 const { priceCart, buildSquareOrder, OrderError, openChristmasDates } = require("../lib/order");

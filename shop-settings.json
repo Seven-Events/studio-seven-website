@@ -16,7 +16,9 @@
     "lon": -78.5545074,
     "perKm": 125,
     "minFee": 1000,
-    "maxKm": 35
+    "maxKm": 35,
+    "comingSoon": true,
+    "_comingSoon": "true = delivery isn't running yet: checkout shows \"Deliver them\" greyed out as \"Coming soon\", the server refuses delivery orders, and the site says delivery is coming soon. Set it to false when you start delivering (and ask Claude to put the delivery wording on the home, Merch and Holiday pages back)."
   },
   "requiredChoices": ["Milk"],
   "_requiredChoices": "Square modifier sets (by name) that customers must pick from on the website, so there's no None option. Square's own Require a selection switch also counts when Square sends it.",

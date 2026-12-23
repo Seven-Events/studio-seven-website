@@ -113,6 +113,7 @@ main{padding-bottom:calc(var(--navh) + 20px + env(safe-area-inset-bottom,0px));o
 .dish.out .nm,.dish.out .ds{opacity:.55}
 .dish.out .pr{color:var(--pop);font-size:.85rem}
 .choice button:disabled{opacity:.45;text-decoration:line-through;cursor:not-allowed}
+.choice button.soon:disabled{opacity:.6;text-decoration:none} /* "Coming soon" options: greyed, not crossed out */
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .tile b{font-family:var(--display);font-weight:400;font-size:1.35rem;line-height:1.05;color:var(--forest)}
 .tile span.pr{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -351,7 +352,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--forest);outline:none}
 
     <section class="band">
       <div class="wrap">
-        <div class="sh"><span class="kicker">From the cooler</span><h2>Flowers for any day</h2><p>Put together in the shop the morning they go out. Pick up, or we'll deliver around Omemee and Lindsay.</p></div>
+        <div class="sh"><span class="kicker">From the cooler</span><h2>Flowers for any day</h2><p>Put together in the shop the morning they go out. Pick up at the shop. Delivery around Omemee and Lindsay is coming soon.</p></div>
         <div class="tiles feat" id="featTiles"></div>
         <a class="btn block" href="#flowers">Shop all flowers</a>
       </div>
@@ -387,7 +388,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--forest);outline:none}
           <div><dt>Find us</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=41+King+St+E%2C+Omemee%2C+ON+K0L+2W0" target="_blank" rel="noopener" style="color:inherit;text-underline-offset:3px">41 King St E, Omemee, ON K0L 2W0</a><br><a href="tel:+16474600837" style="color:inherit;text-underline-offset:3px">647-460-0837</a></dd></div>
           <div><dt>Opening day</dt><dd>Coming soon</dd></div>
           <div><dt>Coffee pickup</dt><dd>At the bar, under your name</dd></div>
-          <div><dt>Flower delivery</dt><dd>Up to 35 km from the shop, $1.25 per km ($10 minimum)</dd></div>
+          <div><dt>Flower delivery</dt><dd>Coming soon</dd></div>
         </dl>
       </div>
     </section>
@@ -413,7 +414,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--forest);outline:none}
 
   <!-- MERCH: items in the Merch category in Square -->
   <div id="v-merch" data-view="merch" hidden>
-    <section class="page-h"><div class="wrap"><span class="kicker">From the shop</span><h1>Merch</h1><p>Studio Seven goods to keep or give. Order online and pick up at the shop, or add them to a flower delivery.</p></div></section>
+    <section class="page-h"><div class="wrap"><span class="kicker">From the shop</span><h1>Merch</h1><p>Studio Seven goods to keep or give. Order online and pick up at the shop.</p></div></section>
     <section class="band" style="padding-top:26px"><div class="wrap">
       <div class="tiles" id="merchTiles"></div>
     </div></section>
@@ -421,7 +422,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--forest);outline:none}
 
   <!-- HOLIDAY -->
   <div id="v-holiday" data-view="holiday" hidden>
-    <section class="page-h"><div class="wrap"><h1>Holiday flowers</h1><p>Christmas pre-orders. Pick your arrangement now and choose your pickup or delivery day at checkout.</p></div></section>
+    <section class="page-h"><div class="wrap"><h1>Holiday flowers</h1><p>Christmas pre-orders. Pick your arrangement now and choose your pickup day at checkout. Delivery is coming soon.</p></div></section>
     <section class="band" style="padding-top:26px"><div class="wrap">
       <div class="tiles" id="holidayTiles"></div>
       <a class="btn block out" href="#flowers">See all flowers</a>

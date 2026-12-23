@@ -45,7 +45,7 @@ function dayInfo(d){const wd=new Date(d+"T12:00").getDay(),hit=l=>l.find(r=>d>=r
 const dayBlocked=(d,deliver)=>{const s=dayInfo(d);return s.closed||(deliver?s.nod:s.nop)};
 const whyBlocked=(d,deliver,when)=>{const s=dayInfo(d);return s.closed?`we're closed ${when}`:deliver?`we're not delivering ${when}`:`the shop is closed ${when}`};
 function dayOptions(list,deliver,sel){return `<option value="">Choose a day</option>`+list.map(d=>{const s=dayInfo(d),off=dayBlocked(d,deliver),
-  tag=s.closed?"closed":!off?"":deliver?"no deliveries":"shop closed, delivery only";return `<option value="${d}"${off?" disabled":""}${d===sel&&!off?" selected":""}>${esc(fmtDay(d))}${tag?` (${tag}${s.note?": "+esc(s.note):""})`:""}</option>`}).join("")}
+  tag=s.closed?"closed":!off?"":deliver?"no deliveries":DL.comingSoon?"shop closed":"shop closed, delivery only";return `<option value="${d}"${off?" disabled":""}${d===sel&&!off?" selected":""}>${esc(fmtDay(d))}${tag?` (${tag}${s.note?": "+esc(s.note):""})`:""}</option>`}).join("")}
 const dayRange=(a,b)=>{const out=[];for(let i=a;i<=b;i++)out.push(day(i));return out};
 /* Draws a day list (<select>) as a tappable month calendar. The select stays the source of truth (hidden). */
 function drawCal(sel){if(!sel)return;let box=sel.nextElementSibling;
@@ -147,7 +147,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!paying)closeSheet(
 $("#sheet").addEventListener("click",e=>{if(e.target.closest("[data-close]")&&!paying)closeSheet()});
 const pic=i=>pageMode&&(i.imgs||[]).length>1?gallery(i):i.img?`<img class="sheet-pic" src="${esc(i.img)}" style="object-position:${esc(i.focus||"50% 50%")}" alt="">`:"";
 const head=(t,sub,price)=>`<div class="sheet-h"><div>${pageMode?`<h1>${t}</h1>`:`<h2 id="sheetTitle">${t}</h2>`}${pageMode&&price?`<p class="pdp-price">${price}</p>`:""}${sub?`<p>${sub}</p>`:""}</div>${pageMode?"":`<button class="x" type="button" data-close aria-label="Close">×</button>`}</div>`;
-const choice=(name,opts,sel=0,key=name)=>`<div class="field"><span class="legend">${esc(name)}</span><div class="choice${opts.length>5?" many":""}" data-seg="${esc(key)}">${opts.map((o,i)=>`<button type="button" aria-pressed="${i===sel}" data-i="${i}"${o.off?" disabled":""}>${esc(o.n)}${o.d?`<small>+${money(o.d)}</small>`:""}${o.s?`<small>${esc(o.s)}</small>`:""}${o.off?`<small>Sold out</small>`:""}</button>`).join("")}</div></div>`;
+const choice=(name,opts,sel=0,key=name)=>`<div class="field"><span class="legend">${esc(name)}</span><div class="choice${opts.length>5?" many":""}" data-seg="${esc(key)}">${opts.map((o,i)=>`<button type="button" aria-pressed="${i===sel}" data-i="${i}"${o.off?" disabled":""}${o.offNote?' class="soon"':""}>${esc(o.n)}${o.d?`<small>+${money(o.d)}</small>`:""}${o.s?`<small>${esc(o.s)}</small>`:""}${o.off?`<small>${esc(o.offNote||"Sold out")}</small>`:""}</button>`).join("")}</div></div>`;
 function wire(root,cb){root.querySelectorAll("[data-seg]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));cb&&cb()}))}
 const val=(root,name)=>+root.querySelector(`[data-seg="${name}"] [aria-pressed="true"]`).dataset.i;
 const qtyHtml=`<div class="field"><span class="legend">How many</span><div class="qty"><button type="button" data-q="-1" aria-label="One fewer">−</button><output id="q">1</output><button type="button" data-q="1" aria-label="One more">+</button></div></div>`;
@@ -185,7 +185,7 @@ function openFlower(f){
   const x=isXmas(f),closed=x&&!xmasOpen().length;
   if(closed){show(pic(f)+head(esc(f.n),esc(f.d),fromP(f).replace(/\.00$/,""))+`<p class="fine">Christmas orders are closed. Please call the shop and we'll see what we can do.</p><button class="btn block" type="button" disabled>Christmas orders closed</button>`);return}
   show(pic(f)+head(esc(f.n),esc(f.d),fromP(f).replace(/\.00$/,""))+(f.out?addBtn(f):sizeHtml(f,true)+modsHtml(f)+
-    (x?`<p class="fine">A Christmas pre-order. You'll choose your pickup or delivery day at checkout: ${xmasOpen().map(fmtDay).map(esc).join(", ")}.</p>`:"")+
+    (x?`<p class="fine">A Christmas pre-order. You'll choose your ${PUD()} day at checkout: ${xmasOpen().map(fmtDay).map(esc).join(", ")}.</p>`:"")+
     `<div class="field"><label for="fOcc">What's it for?</label><select id="fOcc">${F.occasions.map((o,i)=>`<option value="${i}">${esc(o)}</option>`).join("")}</select></div>
     <div class="field"><label for="fCard">Card message</label><textarea id="fCard" maxlength="200" placeholder="Optional. We'll handwrite it."></textarea></div>`+
     qtyHtml+addBtn(f)));
@@ -241,6 +241,8 @@ function nextOpen(){const t=new Date();t.setMinutes(Math.ceil(t.getMinutes()/15)
 /* Delivery is priced per km of driving from the shop (api/delivery.js). DQ is the quote for the address typed in. */
 let DQ=null;
 const DL=M.delivery||{perKm:0,maxKm:0};
+const DSOON=!!DL.comingSoon; // shop-settings.json delivery.comingSoon: "Deliver them" shows greyed out as "Coming soon"
+const PUD=()=>DSOON?"pickup":"pickup or delivery";
 function totals(deliver){const s=cart.reduce((a,l)=>a+describe(l).unit*l.q,0),d=deliver&&DQ&&DQ.fee?DQ.fee:0,t=Math.round((s+d)*Number(M.taxPercent)/100);return{s,d,t,a:s+d+t}}
 
 function openCart(){
@@ -253,14 +255,14 @@ function openCart(){
   const slots=hasC?times():[],asapOk=hasC&&openAt(new Date())&&!dayInfo(day(0)).nop,coffeeOk=asapOk||slots.length>0;
   // Flowers on their own can be for a later day: one of the Christmas days if the order has Christmas items, otherwise soonest or any day in the pre-order window.
   const whenHtml=!hasF||hasC?"":hasX
-    ?`<div class="field"><label for="cDay">Christmas pickup or delivery day</label><select id="cDay">${dayOptions(xd,false)}</select><small>We'll have your flowers ready that day and text you the day before.</small></div>`
+    ?`<div class="field"><label for="cDay">Christmas ${PUD()} day</label><select id="cDay">${dayOptions(xd,false)}</select><small>We'll have your flowers ready that day and text you the day before.</small></div>`
     :choice("When",[{n:"Soonest",d:0},{n:"Pick a day",d:0}])+`<div class="field" id="dateF" hidden><label for="cDate">Day</label><select id="cDate">${dayOptions(dayRange(F.preorderMinDays,F.preorderMaxDays),false)}</select><small>We'll hold your flowers and text you the day before.</small></div>`;
   openSheet(head("Your order")+
     `<div>${cart.map((l,i)=>{const x=describe(l);return `<div class="line"><b>${l.q} × ${esc(x.n)}</b><span class="p">${money(x.unit*l.q)}</span><small>${esc(x.opts)}</small><button class="link rm" type="button" data-rm="${i}">Remove</button></div>`}).join("")}</div>`+
-    (hasF&&!hasC?choice("Flowers",[{n:"I'll pick up",d:0},{n:"Deliver them",d:0,s:`${money(DL.perKm)}/km${DL.minFee?`, ${short(DL.minFee)} min`:""}`}])+`<div class="field addr" id="addrF" hidden><label for="cAddr">Delivery address</label><input type="text" id="cAddr" autocomplete="street-address" role="combobox" aria-autocomplete="list" aria-controls="addrList" aria-expanded="false" placeholder="Start typing your street address" value="${esc(draft.addr||"")}"><ul class="sugg" id="addrList" role="listbox" hidden></ul><small id="addrQ" aria-live="polite">${money(DL.perKm)} per km of driving from the shop${DL.minFee?` (${short(DL.minFee)} minimum)`:""}, up to ${DL.maxKm} km.</small></div>`+whenHtml:"")+
-    (hasF&&hasC?(hasX?`<p class="fine">Christmas flowers are for a later day, so they need their own order. Please remove the coffee or the Christmas flowers and order them separately.</p>`:`<p class="fine">Flowers in an order with coffee are picked up with it today. To pre-order flowers for another day, or have them delivered, order them on their own.</p>`):"")+
+    (hasF&&!hasC?choice("Flowers",[{n:"I'll pick up",d:0},DSOON?{n:"Deliver them",d:0,off:true,offNote:"Coming soon"}:{n:"Deliver them",d:0,s:`${money(DL.perKm)}/km${DL.minFee?`, ${short(DL.minFee)} min`:""}`}])+`<div class="field addr" id="addrF" hidden><label for="cAddr">Delivery address</label><input type="text" id="cAddr" autocomplete="street-address" role="combobox" aria-autocomplete="list" aria-controls="addrList" aria-expanded="false" placeholder="Start typing your street address" value="${esc(draft.addr||"")}"><ul class="sugg" id="addrList" role="listbox" hidden></ul><small id="addrQ" aria-live="polite">${money(DL.perKm)} per km of driving from the shop${DL.minFee?` (${short(DL.minFee)} minimum)`:""}, up to ${DL.maxKm} km.</small></div>`+whenHtml:"")+
+    (hasF&&hasC?(hasX?`<p class="fine">Christmas flowers are for a later day, so they need their own order. Please remove the coffee or the Christmas flowers and order them separately.</p>`:`<p class="fine">Flowers in an order with coffee are picked up with it today. To pre-order flowers for another day${DSOON?"":", or have them delivered"}, order them on their own.</p>`):"")+
     (merchOnly?(today.nop?`<p class="fine">Sorry, ${today.closed?"we're":"the shop is"} closed today${today.note?" ("+esc(today.note)+")":""}, so there's no pickup. See you when we're open!</p>`:`<p class="fine">Pick up at the shop, 41 King St E in Omemee. We'll text you when it's ready.</p>`):"")+
-    (hasM&&hasF&&!hasC?`<p class="fine">Your merch comes along with your flowers, picked up or delivered.</p>`:"")+
+    (hasM&&hasF&&!hasC?`<p class="fine">Your merch comes along with your flowers${DSOON?"":", picked up or delivered"}.</p>`:"")+
     (hasC&&dayInfo(day(0)).nop?`<p class="fine">Sorry, ${dayInfo(day(0)).closed?"we're":"the shop is"} closed today${dayInfo(day(0)).note?" ("+esc(dayInfo(day(0)).note)+")":""}, so we can't take coffee orders. See you when we're open!</p>`:"")+
     (hasC&&!dayInfo(day(0)).nop&&!coffeeOk?`<p class="fine">Sorry, we're closed right now, so we can't take coffee orders.${nextOpen()?` We're open again ${esc(nextOpen())}`.replace(/\.?$/,"."):""}</p>`:"")+
     (hasC&&coffeeOk?`<div class="field"><label for="cTime">Coffee ready at</label><select id="cTime">${asapOk?`<option value="asap">As soon as you can (about 10 min)</option>`:""}${slots.map(t=>`<option value="${t.iso}">${t.label}</option>`).join("")}</select>${asapOk?"":`<small>We're not open yet, so pick a time once we are.</small>`}</div>`:"")+
@@ -336,9 +338,9 @@ function openCart(){
     if(hasC&&(!coffeeOk||!$("#cTime").value)){err("Sorry, we're closed right now, so we can't take coffee orders.");return null}
     const date=fDate();
     if(hasF&&!hasC&&!hasX&&!date&&val(root,"When")===1){err("Please choose a day for your flowers.");$("#cDate").focus();return null}
-    if(date&&dayBlocked(date,deliver())){err(`Sorry, ${whyBlocked(date,deliver(),"that day")}. Please pick another day${dayInfo(date).closed?"":deliver()?", or choose pickup":", or choose delivery"}.`);return null}
+    if(date&&dayBlocked(date,deliver())){err(`Sorry, ${whyBlocked(date,deliver(),"that day")}. Please pick another day${dayInfo(date).closed?"":deliver()?", or choose pickup":DSOON?"":", or choose delivery"}.`);return null}
     if(hasF&&!hasC&&!date&&dayBlocked(day(0),deliver())){err(`Sorry, ${whyBlocked(day(0),deliver(),"today")}. Please pick a day for your flowers.`);return null}
-    if(hasX&&!date){err("Please choose your Christmas pickup or delivery day.");$("#cDay").focus();return null}
+    if(hasX&&!date){err(`Please choose your Christmas ${PUD()} day.`);$("#cDay").focus();return null}
     if(date&&!hasX&&!(date>=day(F.preorderMinDays)&&date<=day(F.preorderMaxDays))){err(`Please pick a date ${F.preorderMinDays} to ${F.preorderMaxDays} days from today.`);$("#cDate").focus();return null}
     store.set("me",{name,phone,addr});err("");
     return {customer:{name,phone},fulfillment:{flowers:deliver()?"delivery":"pickup",address:addr,date,coffeeTime:hasC?$("#cTime").value:undefined}};

@@ -68,7 +68,7 @@ test("loadMenu pages through the catalog and asks Square for stock of tracked it
   assert.equal(calls.length, 5); // catalog x2, stock, then the website settings saved at /admin.html and the opening hours
   assert.equal(m.hours, null);
   assert.deepEqual(m.schedule, { c: [], d: [], cw: [], dw: [] });
-  assert.deepEqual(m.delivery, { perKm: 125, maxKm: 35, minFee: 1000 });
+  assert.deepEqual(m.delivery, { perKm: 125, maxKm: 35, minFee: 1000, comingSoon: require("../shop-settings.json").delivery.comingSoon === true });
   assert.deepEqual(calls[2][1].catalog_object_ids, ["V_dried_0", "V_dried_1"]);
   assert.equal(m.flowers.items.length, 6);
 });
