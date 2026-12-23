@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
+// These tests cover delivery as it works once it's running, so switch "coming soon" off here (see test/delivery-soon.test.js).
+require("../shop-settings.json").delivery.comingSoon = false;
 const { checkout } = require("../lib/checkout");
 const { SquareError } = require("../lib/square");
 const { buildMenu } = require("../lib/catalog");
