@@ -242,6 +242,8 @@ function nextOpen(){const t=new Date();t.setMinutes(Math.ceil(t.getMinutes()/15)
 let DQ=null;
 const DL=M.delivery||{perKm:0,maxKm:0};
 const DSOON=!!DL.comingSoon; // shop-settings.json delivery.comingSoon: "Deliver them" shows greyed out as "Coming soon"
+// The home page's delivery note shows the rate and distance in force (set at /admin.html).
+if($("#delNote")&&!DSOON&&DL.maxKm)$("#delNote").textContent=`Tuesdays and Fridays, up to ${DL.maxKm} km from the shop, ${money(DL.perKm)} per km${DL.minFee?` (${short(DL.minFee)} minimum)`:""}`;
 const PUD=()=>DSOON?"pickup":"pickup or delivery";
 function totals(deliver){const s=cart.reduce((a,l)=>a+describe(l).unit*l.q,0),d=deliver&&DQ&&DQ.fee?DQ.fee:0,t=Math.round((s+d)*Number(M.taxPercent)/100);return{s,d,t,a:s+d+t}}
 
